@@ -165,9 +165,13 @@ std::set<CourseID> StudentCourseRelation::getStudentCourses(const StudentID& stu
     return relation.getRelatedElements(student);
 }
 
-std::set<StudentID> StudentCourseRelation::getCourseStudents(const CourseID& /* course */) const {
+std::set<StudentID> StudentCourseRelation::getCourseStudents(const CourseID& course) const {
     std::set<StudentID> result;
-    // This requires inverse lookup - we'd need to iterate through all pairs
+    for (const auto& pair : relation.getPairs()) {
+        if (pair.second == course) {
+            result.insert(pair.first);
+        }
+    }
     return result;
 }
 
@@ -183,8 +187,12 @@ std::set<CourseID> FacultyCourseRelation::getFacultyCourses(const FacultyID& fac
     return relation.getRelatedElements(faculty);
 }
 
-FacultyID FacultyCourseRelation::getCourseFaculty(const CourseID& /* course */) const {
-    // Simplified - assumes one faculty per course
+FacultyID FacultyCourseRelation::getCourseFaculty(const CourseID& course) const {
+    for (const auto& pair : relation.getPairs()) {
+        if (pair.second == course) {
+            return pair.first;
+        }
+    }
     return "";
 }
 
@@ -200,7 +208,12 @@ std::set<RoomID> CourseRoomRelation::getCourseRooms(const CourseID& course) cons
     return relation.getRelatedElements(course);
 }
 
-std::set<CourseID> CourseRoomRelation::getRoomCourses(const RoomID& /* room */) const {
-    std::set<CourseID> result;
-    return result;
+std::set<CourseID> CourseRoomRelation::getRoomCourses(const RoomID& room) const {
+    std::set<CourseID> courses;
+    for (const auto& pair : relation.getPairs()) {
+        if (pair.second == room) {
+            courses.insert(pair.first);
+        }
+    }
+    return courses;
 }

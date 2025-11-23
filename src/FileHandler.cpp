@@ -418,7 +418,7 @@ bool FileHandler::loadEnrollments(std::map<StudentID, Student*>& students,
                 
                 if (students.count(studentId)) {
                     if (status == "completed") {
-                        students[studentId]->completeCourse(courseId);
+                        students[studentId]->addCompletedCourseRecord(courseId);
                     } else if (status == "enrolled") {
                         students[studentId]->enrollCourse(courseId);
                     }

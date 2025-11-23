@@ -87,6 +87,9 @@ public:
     
     // High-level operations
     bool enrollStudentInCourse(const StudentID& studentId, const CourseID& courseId);
+    bool dropEnrollment(const StudentID& studentId, const CourseID& courseId);
+    bool markCourseCompleted(const StudentID& studentId, const CourseID& courseId);
+    bool removeCompletionRecord(const StudentID& studentId, const CourseID& courseId);
     bool assignFacultyToCourse(const FacultyID& facultyId, const CourseID& courseId);
     bool assignRoomToCourse(const CourseID& courseId, const RoomID& roomId);
     

@@ -31,6 +31,10 @@ bool Course::dropStudent(const StudentID& studentId) {
     return enrolledStudents.erase(studentId) > 0;
 }
 
+void Course::addEnrollmentRecord(const StudentID& studentId) {
+    enrolledStudents.insert(studentId);
+}
+
 void Course::display() const {
     std::cout << "Course ID: " << id << std::endl;
     std::cout << "Name: " << name << std::endl;

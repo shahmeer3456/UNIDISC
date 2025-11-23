@@ -35,6 +35,7 @@ public:
     bool enrollStudent(const StudentID& studentId);
     bool dropStudent(const StudentID& studentId);
     bool isFull() const { return enrolledStudents.size() >= static_cast<size_t>(capacity); }
+    void addEnrollmentRecord(const StudentID& studentId);
     
     // Display
     void display() const;

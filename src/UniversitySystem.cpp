@@ -62,7 +62,14 @@ Room* UniversitySystem::getRoom(const RoomID& id) {
 bool UniversitySystem::deleteStudent(const StudentID& id) {
     auto it = students.find(id);
     if (it != students.end()) {
-        delete it->second;
+        Student* student = it->second;
+        for (const auto& courseId : student->getEnrolledCourses()) {
+            if (Course* course = getCourse(courseId)) {
+                course->dropStudent(id);
+            }
+            studentCourseRel.unenrollStudent(id, courseId);
+        }
+        delete student;
         students.erase(it);
         return true;
     }
@@ -72,6 +79,34 @@ bool UniversitySystem::deleteStudent(const StudentID& id) {
 bool UniversitySystem::deleteCourse(const CourseID& id) {
     auto it = courses.find(id);
     if (it != courses.end()) {
+        // Remove course from student enrollments and completions
+        for (auto& [studentId, student] : students) {
+            if (student->isEnrolled(id)) {
+                student->dropCourse(id);
+            }
+            student->removeCompletedCourse(id);
+            studentCourseRel.unenrollStudent(studentId, id);
+        }
+
+        // Remove course from faculty assignments and mappings
+        for (auto& [facultyId, fac] : faculty) {
+            if (fac->getAssignedCourses().count(id)) {
+                fac->removeCourse(id);
+            }
+        }
+        FacultyID assignedFaculty = courseFacultyMap.getFaculty(id);
+        if (!assignedFaculty.empty()) {
+            facultyCourseRel.removeFaculty(assignedFaculty, id);
+        }
+        courseFacultyMap.removeFaculty(id);
+
+        // Remove course from room schedules
+        for (auto& [roomId, room] : rooms) {
+            if (room->removeCourse(id)) {
+                courseRoomRel.removeRoom(id, roomId);
+            }
+        }
+
         delete it->second;
         courses.erase(it);
         return true;
@@ -82,7 +117,13 @@ bool UniversitySystem::deleteCourse(const CourseID& id) {
 bool UniversitySystem::deleteFaculty(const FacultyID& id) {
     auto it = faculty.find(id);
     if (it != faculty.end()) {
-        delete it->second;
+        Faculty* fac = it->second;
+        std::vector<CourseID> assigned(fac->getAssignedCourses().begin(), fac->getAssignedCourses().end());
+        for (const auto& courseId : assigned) {
+            courseFacultyMap.removeFaculty(courseId);
+            facultyCourseRel.removeFaculty(id, courseId);
+        }
+        delete fac;
         faculty.erase(it);
         return true;
     }
@@ -92,7 +133,12 @@ bool UniversitySystem::deleteFaculty(const FacultyID& id) {
 bool UniversitySystem::deleteRoom(const RoomID& id) {
     auto it = rooms.find(id);
     if (it != rooms.end()) {
-        delete it->second;
+        Room* room = it->second;
+        std::vector<CourseID> scheduled(room->getScheduledCourses().begin(), room->getScheduledCourses().end());
+        for (const auto& courseId : scheduled) {
+            courseRoomRel.removeRoom(courseId, id);
+        }
+        delete room;
         rooms.erase(it);
         return true;
     }
@@ -126,6 +172,49 @@ bool UniversitySystem::enrollStudentInCourse(const StudentID& studentId, const C
     }
     
     return false;
+}
+
+bool UniversitySystem::dropEnrollment(const StudentID& studentId, const CourseID& courseId) {
+    Student* student = getStudent(studentId);
+    Course* course = getCourse(courseId);
+
+    if (!student || !course) return false;
+
+    if (student->dropCourse(courseId)) {
+        course->dropStudent(studentId);
+        studentCourseRel.unenrollStudent(studentId, courseId);
+        return true;
+    }
+    return false;
+}
+
+bool UniversitySystem::markCourseCompleted(const StudentID& studentId, const CourseID& courseId) {
+    Student* student = getStudent(studentId);
+    Course* course = getCourse(courseId);
+
+    if (!student || !course) return false;
+
+    if (student->hasCompleted(courseId)) {
+        return true;
+    }
+
+    if (student->isEnrolled(courseId)) {
+        if (student->completeCourse(courseId)) {
+            course->dropStudent(studentId);
+            studentCourseRel.unenrollStudent(studentId, courseId);
+            return true;
+        }
+        return false;
+    }
+
+    student->addCompletedCourseRecord(courseId);
+    return true;
+}
+
+bool UniversitySystem::removeCompletionRecord(const StudentID& studentId, const CourseID& courseId) {
+    Student* student = getStudent(studentId);
+    if (!student) return false;
+    return student->removeCompletedCourse(courseId);
 }
 
 bool UniversitySystem::assignFacultyToCourse(const FacultyID& facultyId, const CourseID& courseId) {
@@ -289,6 +378,21 @@ bool UniversitySystem::loadAllData() {
     courses.clear();
     faculty.clear();
     rooms.clear();
+
+    courseScheduler = CourseScheduler();
+    groupManager = StudentGroupManager();
+    inductionVerifier = InductionVerifier();
+    logicEngine = LogicEngine();
+    proofVerifier = ProofVerifier();
+    consistencyChecker.setStudents(nullptr);
+    consistencyChecker.setCourses(nullptr);
+    consistencyChecker.setFaculty(nullptr);
+    consistencyChecker.setRooms(nullptr);
+    consistencyChecker.clearConflicts();
+    studentCourseRel = StudentCourseRelation();
+    facultyCourseRel = FacultyCourseRelation();
+    courseRoomRel = CourseRoomRelation();
+    courseFacultyMap = CourseFacultyMapping();
     
     // Load from files
     bool success = true;
@@ -309,8 +413,25 @@ bool UniversitySystem::loadAllData() {
             courseScheduler.addCourse(course);
             inductionVerifier.addCourse(course);
         }
-        
-        // Update consistency checker
+
+        // Rebuild student-course relations and enrollments
+        for (auto& [studentId, student] : students) {
+            for (const auto& courseId : student->getEnrolledCourses()) {
+                studentCourseRel.enrollStudent(studentId, courseId);
+                if (Course* course = getCourse(courseId)) {
+                    course->addEnrollmentRecord(studentId);
+                }
+            }
+        }
+
+        // Rebuild faculty-course assignments
+        for (auto& [facultyId, fac] : faculty) {
+            for (const auto& courseId : fac->getAssignedCourses()) {
+                facultyCourseRel.assignFaculty(facultyId, courseId);
+                courseFacultyMap.assignFaculty(courseId, facultyId);
+            }
+        }
+
         consistencyChecker.setStudents(&students);
         consistencyChecker.setCourses(&courses);
         consistencyChecker.setFaculty(&faculty);

@@ -7,6 +7,7 @@
 #include <commctrl.h>
 #include <string>
 #include <sstream>
+#include <cstring>
 
 #pragma comment(lib, "comctl32.lib")
 
@@ -56,6 +57,7 @@ void OnDeleteButton();
 void OnSaveButton();
 void OnLoadButton();
 void OnRunModule();
+void UpdateActionButtons();
 
 // Helper functions
 std::wstring StringToWString(const std::string& str) {
@@ -211,6 +213,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             // Initialize first tab
             InitializeListView(hwndListView, TAB_STUDENTS);
             PopulateListView(TAB_STUDENTS);
+            UpdateActionButtons();
             
             break;
         }
@@ -398,6 +401,40 @@ void InitializeListView(HWND hwnd, int tabIndex) {
             lvc.cx = 150;
             ListView_InsertColumn(hwnd, 3, &lvc);
             break;
+
+        case TAB_MODULES:
+            lvc.iSubItem = 0;
+            lvc.pszText = (LPSTR)"Module";
+            lvc.cx = 250;
+            ListView_InsertColumn(hwnd, 0, &lvc);
+
+            lvc.iSubItem = 1;
+            lvc.pszText = (LPSTR)"Description";
+            lvc.cx = 600;
+            ListView_InsertColumn(hwnd, 1, &lvc);
+            break;
+
+        case TAB_ENROLLMENTS:
+            lvc.iSubItem = 0;
+            lvc.pszText = (LPSTR)"Student ID";
+            lvc.cx = 140;
+            ListView_InsertColumn(hwnd, 0, &lvc);
+
+            lvc.iSubItem = 1;
+            lvc.pszText = (LPSTR)"Student Name";
+            lvc.cx = 250;
+            ListView_InsertColumn(hwnd, 1, &lvc);
+
+            lvc.iSubItem = 2;
+            lvc.pszText = (LPSTR)"Course ID";
+            lvc.cx = 140;
+            ListView_InsertColumn(hwnd, 2, &lvc);
+
+            lvc.iSubItem = 3;
+            lvc.pszText = (LPSTR)"Status";
+            lvc.cx = 120;
+            ListView_InsertColumn(hwnd, 3, &lvc);
+            break;
     }
 }
 
@@ -525,6 +562,78 @@ void PopulateListView(int tabIndex) {
             }
             break;
         }
+
+        case TAB_MODULES: {
+            struct ModuleInfo {
+                const char* name;
+                const char* description;
+            };
+
+            const ModuleInfo modules[] = {
+                {"Course Scheduler", "Generates prerequisite-compliant course sequences"},
+                {"Student Group Manager", "Creates student combinations and lab allocations"},
+                {"Induction Verifier", "Confirms multi-step prerequisites via induction"},
+                {"Logic Engine", "Applies inference rules to scheduling propositions"},
+                {"Set Operations", "Runs discrete set operations and power set analysis"},
+                {"Relations Module", "Evaluates relation properties and closures"},
+                {"Functions Module", "Checks mappings for injective/surjective behaviour"},
+                {"Proof Verifier", "Builds structured proof outlines"},
+                {"Consistency Checker", "Detects conflicts across schedules and assignments"}
+            };
+
+            for (const auto& module : modules) {
+                lvi.iItem = itemIndex;
+                lvi.iSubItem = 0;
+                lvi.pszText = const_cast<LPSTR>(module.name);
+                ListView_InsertItem(hwndListView, &lvi);
+
+                ListView_SetItemText(hwndListView, itemIndex, 1,
+                    const_cast<LPSTR>(module.description));
+
+                itemIndex++;
+            }
+            break;
+        }
+
+        case TAB_ENROLLMENTS: {
+            const auto& students = universitySystem->getAllStudents();
+            for (const auto& [studentId, student] : students) {
+                for (const auto& courseId : student->getEnrolledCourses()) {
+                    lvi.iItem = itemIndex;
+                    lvi.iSubItem = 0;
+                    std::string sid = student->getID();
+                    lvi.pszText = const_cast<LPSTR>(sid.c_str());
+                    ListView_InsertItem(hwndListView, &lvi);
+
+                    ListView_SetItemText(hwndListView, itemIndex, 1,
+                        const_cast<LPSTR>(student->getName().c_str()));
+                    ListView_SetItemText(hwndListView, itemIndex, 2,
+                        const_cast<LPSTR>(courseId.c_str()));
+                    ListView_SetItemText(hwndListView, itemIndex, 3,
+                        (LPSTR)"Enrolled");
+
+                    itemIndex++;
+                }
+
+                for (const auto& courseId : student->getCompletedCourses()) {
+                    lvi.iItem = itemIndex;
+                    lvi.iSubItem = 0;
+                    std::string sid = student->getID();
+                    lvi.pszText = const_cast<LPSTR>(sid.c_str());
+                    ListView_InsertItem(hwndListView, &lvi);
+
+                    ListView_SetItemText(hwndListView, itemIndex, 1,
+                        const_cast<LPSTR>(student->getName().c_str()));
+                    ListView_SetItemText(hwndListView, itemIndex, 2,
+                        const_cast<LPSTR>(courseId.c_str()));
+                    ListView_SetItemText(hwndListView, itemIndex, 3,
+                        (LPSTR)"Completed");
+
+                    itemIndex++;
+                }
+            }
+            break;
+        }
     }
 }
 
@@ -532,9 +641,15 @@ void OnTabChanged(int newTab) {
     currentTab = newTab;
     InitializeListView(hwndListView, newTab);
     PopulateListView(newTab);
+    UpdateActionButtons();
 }
 
 void OnAddButton() {
+    if (currentTab == TAB_MODULES) {
+        OnRunModule();
+        return;
+    }
+
     INT_PTR result = 0;
     switch (currentTab) {
         case TAB_STUDENTS:
@@ -561,9 +676,16 @@ void OnAddButton() {
                 MessageBox(hwndMain, "Failed to create dialog. Check resource file.", "Error", MB_OK | MB_ICONERROR);
             }
             break;
+        case TAB_ENROLLMENTS:
+            result = DialogBox(hInst, MAKEINTRESOURCE(IDD_ENROLL_STUDENT), hwndMain, EnrollDialogProc);
+            if (result == -1) {
+                MessageBox(hwndMain, "Failed to create dialog. Check resource file.", "Error", MB_OK | MB_ICONERROR);
+            }
+            break;
     }
     if (result == IDOK) {
         PopulateListView(currentTab);
+        UpdateActionButtons();
     }
 }
 
@@ -571,6 +693,11 @@ void OnDeleteButton() {
     int selectedIndex = ListView_GetNextItem(hwndListView, -1, LVNI_SELECTED);
     if (selectedIndex == -1) {
         MessageBox(hwndMain, "Please select an item to delete", "Information", MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+
+    if (currentTab == TAB_MODULES) {
+        MessageBox(hwndMain, "Module definitions cannot be removed from this dashboard.", "Information", MB_OK | MB_ICONINFORMATION);
         return;
     }
     
@@ -599,12 +726,26 @@ void OnDeleteButton() {
         case TAB_ROOMS:
             success = universitySystem->deleteRoom(itemId);
             break;
+        case TAB_ENROLLMENTS: {
+            char courseId[256];
+            char status[64];
+            ListView_GetItemText(hwndListView, selectedIndex, 2, courseId, 256);
+            ListView_GetItemText(hwndListView, selectedIndex, 3, status, 64);
+
+            if (_stricmp(status, "Completed") == 0) {
+                success = universitySystem->removeCompletionRecord(itemId, courseId);
+            } else {
+                success = universitySystem->dropEnrollment(itemId, courseId);
+            }
+            break;
+        }
     }
     
     if (success) {
         universitySystem->saveAllData();
         MessageBox(hwndMain, "Item deleted successfully!", "Success", MB_OK | MB_ICONINFORMATION);
         PopulateListView(currentTab);
+        UpdateActionButtons();
     } else {
         MessageBox(hwndMain, "Failed to delete item", "Error", MB_OK | MB_ICONERROR);
     }
@@ -624,6 +765,7 @@ void OnLoadButton() {
         if (universitySystem->loadAllData()) {
             MessageBox(hwndMain, "Data loaded successfully!", "Success", MB_OK | MB_ICONINFORMATION);
             PopulateListView(currentTab);
+            UpdateActionButtons();
         } else {
             MessageBox(hwndMain, "Failed to load data", "Error", MB_OK | MB_ICONERROR);
         }
@@ -633,6 +775,39 @@ void OnLoadButton() {
 void OnRunModule() {
     // Implementation for running discrete math modules
     DialogBox(hInst, MAKEINTRESOURCE(IDD_MODULE_RUNNER), hwndMain, ModuleDlgProc);
+}
+
+void UpdateActionButtons() {
+    HWND hAdd = GetDlgItem(hwndMain, IDC_BTN_ADD);
+    HWND hDelete = GetDlgItem(hwndMain, IDC_BTN_DELETE);
+    HWND hRefresh = GetDlgItem(hwndMain, IDC_BTN_REFRESH);
+
+    if (hAdd) {
+        const char* label = "+ Add";
+        if (currentTab == TAB_MODULES) {
+            label = "Run Module";
+        } else if (currentTab == TAB_ENROLLMENTS) {
+            label = "Enroll";
+        }
+        SetWindowText(hAdd, label);
+    }
+
+    if (hDelete) {
+        const char* label = "- Delete";
+        BOOL enabled = TRUE;
+        if (currentTab == TAB_ENROLLMENTS) {
+            label = "Remove";
+        } else if (currentTab == TAB_MODULES) {
+            label = "Disabled";
+            enabled = FALSE;
+        }
+        SetWindowText(hDelete, label);
+        EnableWindow(hDelete, enabled);
+    }
+
+    if (hRefresh) {
+        SetWindowText(hRefresh, "Refresh");
+    }
 }
 
 // Dialog procedures
@@ -816,11 +991,67 @@ INT_PTR CALLBACK AddRoomDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, LPARA
 }
 
 INT_PTR CALLBACK EnrollDialogProc(HWND hwndDlg, UINT message, WPARAM wParam, LPARAM lParam) {
-    // Stub for enrollment dialog
     switch (message) {
+        case WM_INITDIALOG: {
+            HWND hStudent = GetDlgItem(hwndDlg, IDC_COMBO_STUDENT);
+            HWND hCourse = GetDlgItem(hwndDlg, IDC_COMBO_COURSE);
+
+            const auto& students = universitySystem->getAllStudents();
+            for (const auto& [id, student] : students) {
+                SendMessage(hStudent, CB_ADDSTRING, 0, (LPARAM)id.c_str());
+            }
+            if (!students.empty()) {
+                SendMessage(hStudent, CB_SETCURSEL, 0, 0);
+            }
+
+            const auto& courses = universitySystem->getAllCourses();
+            for (const auto& [id, course] : courses) {
+                SendMessage(hCourse, CB_ADDSTRING, 0, (LPARAM)id.c_str());
+            }
+            if (!courses.empty()) {
+                SendMessage(hCourse, CB_SETCURSEL, 0, 0);
+            }
+
+            return TRUE;
+        }
+
         case WM_COMMAND:
-            if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL) {
-                EndDialog(hwndDlg, LOWORD(wParam));
+            if (LOWORD(wParam) == IDOK) {
+                HWND hStudent = GetDlgItem(hwndDlg, IDC_COMBO_STUDENT);
+                HWND hCourse = GetDlgItem(hwndDlg, IDC_COMBO_COURSE);
+
+                int studentSel = (int)SendMessage(hStudent, CB_GETCURSEL, 0, 0);
+                int courseSel = (int)SendMessage(hCourse, CB_GETCURSEL, 0, 0);
+
+                if (studentSel == CB_ERR || courseSel == CB_ERR) {
+                    MessageBox(hwndDlg, "Please select both a student and a course.", "Error", MB_OK | MB_ICONERROR);
+                    return TRUE;
+                }
+
+                char studentId[256];
+                char courseId[256];
+                SendMessage(hStudent, CB_GETLBTEXT, studentSel, (LPARAM)studentId);
+                SendMessage(hCourse, CB_GETLBTEXT, courseSel, (LPARAM)courseId);
+
+                bool markCompleted = (IsDlgButtonChecked(hwndDlg, IDC_CHECK_COMPLETED) == BST_CHECKED);
+                bool success = false;
+
+                if (markCompleted) {
+                    success = universitySystem->markCourseCompleted(studentId, courseId);
+                } else {
+                    success = universitySystem->enrollStudentInCourse(studentId, courseId);
+                }
+
+                if (success) {
+                    universitySystem->saveAllData();
+                    MessageBox(hwndDlg, markCompleted ? "Completion recorded." : "Student enrolled successfully!", "Success", MB_OK | MB_ICONINFORMATION);
+                    EndDialog(hwndDlg, IDOK);
+                } else {
+                    MessageBox(hwndDlg, "Operation failed. Verify prerequisites and capacity.", "Error", MB_OK | MB_ICONERROR);
+                }
+                return TRUE;
+            } else if (LOWORD(wParam) == IDCANCEL) {
+                EndDialog(hwndDlg, IDCANCEL);
                 return TRUE;
             }
             break;

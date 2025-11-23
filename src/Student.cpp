@@ -32,6 +32,14 @@ bool Student::isEnrolled(const CourseID& courseId) const {
     return enrolledCourses.find(courseId) != enrolledCourses.end();
 }
 
+void Student::addCompletedCourseRecord(const CourseID& courseId) {
+    completedCourses.insert(courseId);
+}
+
+bool Student::removeCompletedCourse(const CourseID& courseId) {
+    return completedCourses.erase(courseId) > 0;
+}
+
 void Student::display() const {
     std::cout << "Student ID: " << id << std::endl;
     std::cout << "Name: " << name << std::endl;

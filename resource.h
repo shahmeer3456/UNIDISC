@@ -24,6 +24,11 @@
 #define IDC_COMBO_MODULE 3002
 #define IDC_EDIT_OUTPUT 3003
 
+// Enrollment controls
+#define IDC_COMBO_STUDENT 4001
+#define IDC_COMBO_COURSE 4002
+#define IDC_CHECK_COMPLETED 4003
+
 // Dialog IDs
 #define IDD_ADD_STUDENT 5001
 #define IDD_ADD_COURSE 5002

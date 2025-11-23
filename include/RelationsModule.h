@@ -28,6 +28,7 @@ public:
     std::set<T> getDomain() const;
     std::set<T> getCodomain() const;
     std::set<T> getRange() const;
+    const std::set<std::pair<T, T>>& getPairs() const { return relation; }
     
     // Relation properties
     bool isReflexive() const;

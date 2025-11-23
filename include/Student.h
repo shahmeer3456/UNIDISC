@@ -30,6 +30,8 @@ public:
     bool completeCourse(const CourseID& courseId);
     bool hasCompleted(const CourseID& courseId) const;
     bool isEnrolled(const CourseID& courseId) const;
+    void addCompletedCourseRecord(const CourseID& courseId);
+    bool removeCompletedCourse(const CourseID& courseId);
     
     // Display
     void display() const;
