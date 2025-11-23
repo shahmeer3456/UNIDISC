@@ -1,0 +1,106 @@
+#include <windows.h>
+#include "resource.h"
+
+// Add Student Dialog
+IDD_ADD_STUDENT DIALOGEX 0, 0, 280, 160
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Add Student"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT           "Student ID:",-1, 14, 14, 60, 8
+    EDITTEXT        IDC_EDIT_ID, 80, 12, 180, 14, ES_AUTOHSCROLL
+    
+    LTEXT           "Name:",-1, 14, 34, 60, 8
+    EDITTEXT        IDC_EDIT_NAME, 80, 32, 180, 14, ES_AUTOHSCROLL
+    
+    LTEXT           "Semester:",-1, 14, 54, 60, 8
+    EDITTEXT        IDC_EDIT_PARAM1, 80, 52, 180, 14, ES_AUTOHSCROLL | ES_NUMBER
+    
+    DEFPUSHBUTTON   "OK", IDOK, 120, 130, 70, 20
+    PUSHBUTTON      "Cancel", IDCANCEL, 195, 130, 70, 20
+END
+
+// Add Course Dialog
+IDD_ADD_COURSE DIALOGEX 0, 0, 300, 200
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Add Course"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT           "Course ID:",-1, 14, 14, 60, 8
+    EDITTEXT        IDC_EDIT_ID, 80, 12, 200, 14, ES_AUTOHSCROLL
+    
+    LTEXT           "Course Name:",-1, 14, 34, 60, 8
+    EDITTEXT        IDC_EDIT_NAME, 80, 32, 200, 14, ES_AUTOHSCROLL
+    
+    LTEXT           "Credits:",-1, 14, 54, 60, 8
+    EDITTEXT        IDC_EDIT_PARAM1, 80, 52, 200, 14, ES_AUTOHSCROLL | ES_NUMBER
+    
+    LTEXT           "Capacity:",-1, 14, 74, 60, 8
+    EDITTEXT        IDC_EDIT_PARAM2, 80, 72, 200, 14, ES_AUTOHSCROLL | ES_NUMBER
+    
+    LTEXT           "Prerequisites:",-1, 14, 94, 60, 8
+    LTEXT           "(comma-separated)",-1, 80, 94, 200, 8
+    EDITTEXT        IDC_EDIT_PARAM3, 80, 104, 200, 14, ES_AUTOHSCROLL
+    
+    DEFPUSHBUTTON   "OK", IDOK, 140, 170, 70, 20
+    PUSHBUTTON      "Cancel", IDCANCEL, 215, 170, 70, 20
+END
+
+// Add Faculty Dialog
+IDD_ADD_FACULTY DIALOGEX 0, 0, 280, 160
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Add Faculty"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT           "Faculty ID:",-1, 14, 14, 60, 8
+    EDITTEXT        IDC_EDIT_ID, 80, 12, 180, 14, ES_AUTOHSCROLL
+    
+    LTEXT           "Name:",-1, 14, 34, 60, 8
+    EDITTEXT        IDC_EDIT_NAME, 80, 32, 180, 14, ES_AUTOHSCROLL
+    
+    LTEXT           "Department:",-1, 14, 54, 60, 8
+    EDITTEXT        IDC_EDIT_PARAM1, 80, 52, 180, 14, ES_AUTOHSCROLL
+    
+    DEFPUSHBUTTON   "OK", IDOK, 120, 130, 70, 20
+    PUSHBUTTON      "Cancel", IDCANCEL, 195, 130, 70, 20
+END
+
+// Add Room Dialog
+IDD_ADD_ROOM DIALOGEX 0, 0, 280, 180
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Add Room"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT           "Room ID:",-1, 14, 14, 60, 8
+    EDITTEXT        IDC_EDIT_ID, 80, 12, 180, 14, ES_AUTOHSCROLL
+    
+    LTEXT           "Building:",-1, 14, 34, 60, 8
+    EDITTEXT        IDC_EDIT_NAME, 80, 32, 180, 14, ES_AUTOHSCROLL
+    
+    LTEXT           "Capacity:",-1, 14, 54, 60, 8
+    EDITTEXT        IDC_EDIT_PARAM1, 80, 52, 180, 14, ES_AUTOHSCROLL | ES_NUMBER
+    
+    LTEXT           "Type:",-1, 14, 74, 60, 8
+    EDITTEXT        IDC_EDIT_PARAM2, 80, 72, 180, 14, ES_AUTOHSCROLL
+    
+    DEFPUSHBUTTON   "OK", IDOK, 120, 150, 70, 20
+    PUSHBUTTON      "Cancel", IDCANCEL, 195, 150, 70, 20
+END
+
+// Module Runner Dialog
+IDD_MODULE_RUNNER DIALOGEX 0, 0, 400, 300
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Run Discrete Math Module"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT           "Select Module:",-1, 14, 14, 60, 8
+    COMBOBOX        IDC_COMBO_MODULE, 80, 12, 300, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    
+    PUSHBUTTON      "Run Module", IDC_BTN_RUN_MODULE, 14, 34, 100, 25
+    
+    LTEXT           "Output:",-1, 14, 64, 60, 8
+    EDITTEXT        IDC_EDIT_OUTPUT, 14, 74, 372, 190, ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_READONLY | WS_VSCROLL | WS_HSCROLL
+    
+    DEFPUSHBUTTON   "Close", IDOK, 315, 270, 70, 20
+END
+

@@ -1,0 +1,43 @@
+#ifndef RESOURCE_H
+#define RESOURCE_H
+
+// Control IDs
+#define IDC_TAB_CONTROL 1001
+#define IDC_LISTVIEW 1002
+#define IDC_BTN_ADD 1003
+#define IDC_BTN_EDIT 1004
+#define IDC_BTN_DELETE 1005
+#define IDC_BTN_REFRESH 1006
+#define IDC_BTN_SAVE 1007
+#define IDC_BTN_LOAD 1008
+
+// Edit controls for dialogs
+#define IDC_EDIT_ID 2001
+#define IDC_EDIT_NAME 2002
+#define IDC_EDIT_PARAM1 2003
+#define IDC_EDIT_PARAM2 2004
+#define IDC_EDIT_PARAM3 2005
+#define IDC_EDIT_PARAM4 2006
+
+// Module controls
+#define IDC_BTN_RUN_MODULE 3001
+#define IDC_COMBO_MODULE 3002
+#define IDC_EDIT_OUTPUT 3003
+
+// Dialog IDs
+#define IDD_ADD_STUDENT 5001
+#define IDD_ADD_COURSE 5002
+#define IDD_ADD_FACULTY 5003
+#define IDD_ADD_ROOM 5004
+#define IDD_ENROLL_STUDENT 5005
+#define IDD_MODULE_RUNNER 5010
+
+// Static text labels
+#define IDC_STATIC_ID 6001
+#define IDC_STATIC_NAME 6002
+#define IDC_STATIC_PARAM1 6003
+#define IDC_STATIC_PARAM2 6004
+#define IDC_STATIC_PARAM3 6005
+#define IDC_STATIC_PARAM4 6006
+
+#endif // RESOURCE_H
